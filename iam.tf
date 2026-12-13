@@ -41,8 +41,8 @@ resource "aws_iam_role_policy_attachment" "service_managed" {
 
 # Execution role, so ECS can read the containers' secrets and SSM parameters
 locals {
-  secret_arns          = distinct(flatten(var.containers[*].secret_arns))
-  parameter_arns       = distinct(flatten(var.containers[*].parameter_arns))
+  secret_arns    = distinct(flatten(var.containers[*].secret_arns))
+  parameter_arns = distinct(flatten(var.containers[*].parameter_arns))
   # Counted before distinct(), whose length is unknown until apply when an ARN is new
   execution_role_count = length(flatten(var.containers[*].secret_arns)) + length(flatten(var.containers[*].parameter_arns)) > 0 ? 1 : 0
 }
