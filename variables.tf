@@ -40,6 +40,7 @@ variable "containers" {
     definition     = any
     service_type   = string
     secret_arns    = optional(list(string), [])
+    parameter_arns = optional(list(string), [])
     shared_data = optional(object({
       volume          = string
       efs_id          = string
@@ -129,8 +130,8 @@ variable "scaling_options" {
 }
 
 variable "singleton" {
-  type    = bool
-  default = false
+  type        = bool
+  default     = false
   description = "Prevent service from being deployed more than once on any host"
 }
 

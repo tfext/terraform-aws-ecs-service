@@ -39,10 +39,11 @@ resource "aws_iam_role_policy_attachment" "service_managed" {
   role       = aws_iam_role.service[0].name
 }
 
-# Execution role, so ECS can read the containers' secrets
+# Execution role, so ECS can read the containers' secrets and SSM parameters
 locals {
-  execution_role_count = anytrue([for c in var.containers : length(c.secret_arns) > 0]) ? 1 : 0
   secret_arns          = distinct(flatten(var.containers[*].secret_arns))
+  parameter_arns       = distinct(flatten(var.containers[*].parameter_arns))
+  execution_role_count = length(local.secret_arns) + length(local.parameter_arns) > 0 ? 1 : 0
 }
 
 data "aws_partition" "current" {}
@@ -60,16 +61,24 @@ resource "aws_iam_role_policy_attachment" "execution" {
   role       = aws_iam_role.execution[0].name
 }
 
+# A SecureString parameter under the account's default key (aws/ssm) needs no kms:Decrypt
 resource "aws_iam_role_policy" "execution_secrets" {
   count = local.execution_role_count
   name  = "secrets"
   role  = aws_iam_role.execution[0].id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = "secretsmanager:GetSecretValue"
-      Resource = local.secret_arns
-    }]
+    Statement = concat(
+      length(local.secret_arns) == 0 ? [] : [{
+        Effect   = "Allow"
+        Action   = "secretsmanager:GetSecretValue"
+        Resource = local.secret_arns
+      }],
+      length(local.parameter_arns) == 0 ? [] : [{
+        Effect   = "Allow"
+        Action   = "ssm:GetParameters"
+        Resource = local.parameter_arns
+      }],
+    )
   })
 }

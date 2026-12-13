@@ -36,14 +36,17 @@ only the listener rule's host-header match (`<dns_subdomain>.*`) is created.
 | `role_policy`             | `string`       | `null`  | IAM policy document for a task role created by the module                            |
 | `role_policy_arns`        | `list(string)` | `[]`    | Managed policy ARNs attached to the task role created by the module                  |
 | `containers[].secret_arns`| `list(string)` | `[]`    | Secrets the container reads (the container definition module's `secret_arns` output) |
+| `containers[].parameter_arns`| `list(string)` | `[]` | SSM parameters the container reads (the container definition module's `parameter_arns` output) |
 
 A task role named `<name>` under the path `/service/` is created when `role_policy` or
 `role_policy_arns` is set.
 
-When any container has `secret_arns`, the module also creates an execution role,
-`<name>-execution` under `/service/`, with `AmazonECSTaskExecutionRolePolicy` and
-`secretsmanager:GetSecretValue` on exactly those secrets, and sets it as the task definition's
-`execution_role_arn`.
+When any container has `secret_arns` or `parameter_arns`, the module also creates an execution
+role, `<name>-execution` under `/service/`, with `AmazonECSTaskExecutionRolePolicy`,
+`secretsmanager:GetSecretValue` on exactly those secrets and `ssm:GetParameters` on exactly those
+parameters, and sets it as the task definition's `execution_role_arn`. A SecureString parameter
+under the account's default key (`aws/ssm`) needs nothing more; one under a customer managed key
+needs `kms:Decrypt` on it, which this role doesn't grant.
 
 ### Deployment
 
@@ -130,6 +133,6 @@ Outputs
 | `service_name`        | ECS service name                                                   |
 | `task_definition_arn` | Task definition ARN                                                |
 | `task_role_arn`       | Task role created by the module, or `null`                         |
-| `execution_role_arn`  | Execution role created for the containers' secrets, or `null`      |
+| `execution_role_arn`  | Execution role created for the containers' secrets and parameters, or `null` |
 | `target_groups`       | `{ arn, arn_suffix }` for each target group                        |
 | `scaling_target`      | Autoscaling target, when `target_scaling` or `custom_scaling` is set |
