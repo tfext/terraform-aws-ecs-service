@@ -43,7 +43,8 @@ resource "aws_iam_role_policy_attachment" "service_managed" {
 locals {
   secret_arns          = distinct(flatten(var.containers[*].secret_arns))
   parameter_arns       = distinct(flatten(var.containers[*].parameter_arns))
-  execution_role_count = length(local.secret_arns) + length(local.parameter_arns) > 0 ? 1 : 0
+  # Counted before distinct(), whose length is unknown until apply when an ARN is new
+  execution_role_count = length(flatten(var.containers[*].secret_arns)) + length(flatten(var.containers[*].parameter_arns)) > 0 ? 1 : 0
 }
 
 data "aws_partition" "current" {}
