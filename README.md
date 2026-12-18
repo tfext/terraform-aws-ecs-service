@@ -1,6 +1,10 @@
 ecs_service
 ===========
 
+Requires the AWS provider 5.82 or later. Every service sets Availability Zone rebalancing: off for
+a `singleton` (its deploys stop the old task first, at a 100% maximum, which rebalancing refuses),
+on otherwise, as ECS sets new services.
+
 Variables
 ---------
 
