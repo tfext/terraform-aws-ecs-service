@@ -40,8 +40,8 @@ resource "aws_ecs_service" "service" {
   deployment_minimum_healthy_percent = local.min_healthy
   deployment_maximum_percent         = local.max_healthy
   # Availability Zone rebalancing refuses a maximum of 100%, so a singleton turns it off; other
-  # services keep their current setting
-  availability_zone_rebalancing = var.singleton ? "DISABLED" : null
+  # services have it on, as ECS does by default
+  availability_zone_rebalancing = var.singleton ? "DISABLED" : "ENABLED"
   cluster                       = data.aws_ecs_cluster.cluster.id
   launch_type                   = var.capacity_provider_strategy == null ? "EC2" : null
   wait_for_steady_state         = var.wait_for_stable
