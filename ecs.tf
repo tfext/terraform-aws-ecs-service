@@ -22,8 +22,8 @@ resource "aws_ecs_task_definition" "service" {
       name = volume.key
 
       efs_volume_configuration {
-        file_system_id          = volume.value.efs_id
-        transit_encryption      = "ENABLED"
+        file_system_id     = volume.value.efs_id
+        transit_encryption = "ENABLED"
         authorization_config {
           access_point_id = volume.value.access_point_id
           iam             = "ENABLED"
@@ -39,10 +39,13 @@ resource "aws_ecs_service" "service" {
   desired_count                      = 1
   deployment_minimum_healthy_percent = local.min_healthy
   deployment_maximum_percent         = local.max_healthy
-  cluster                            = data.aws_ecs_cluster.cluster.id
-  launch_type                        = var.capacity_provider_strategy == null ? "EC2" : null
-  wait_for_steady_state              = var.wait_for_stable
-  propagate_tags                     = "SERVICE"
+  # Availability Zone rebalancing refuses a maximum of 100%, so a singleton turns it off; other
+  # services keep their current setting
+  availability_zone_rebalancing = var.singleton ? "DISABLED" : null
+  cluster                       = data.aws_ecs_cluster.cluster.id
+  launch_type                   = var.capacity_provider_strategy == null ? "EC2" : null
+  wait_for_steady_state         = var.wait_for_stable
+  propagate_tags                = "SERVICE"
 
   dynamic "capacity_provider_strategy" {
     for_each = coalesce(var.capacity_provider_strategy, [])
